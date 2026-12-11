@@ -8,7 +8,7 @@ It's a single small Windows program (`ct-save-converter.exe`, no installer). It 
 
 ## Using it
 
-1. Download `ct-save-converter.exe` from the latest CI run (Actions → ci → artifact `ct-save-converter-windows`).
+1. Download `ct-save-converter.exe` from the [Releases](../../releases) page. (Every CI run also builds one, under Actions → ci → artifact `ct-save-converter-windows`.)
 2. **From**: pick the format and where the saves are. Steam saves open from `Documents\My Games\Chrono Trigger` automatically. For **Mobile**, use the mobile game's save folder. For ct_nx that's `/switch/ct_nx/saves` on the SD card: copy it to your PC (over FTP, for example) and pick the copy (the one with `Chrono_sp_*.dat` and `meta.bin`). For DS, pick the `.sav` file.
 3. Pick the save to convert in the list. Each slot shows play time, gold and the first character's name.
 4. **To**: pick the format and where to write. For Steam and Mobile, that's the save folder. For DS, a `.sav` file (an existing one keeps its other slots, a new one is created).
