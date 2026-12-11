@@ -8,3 +8,4 @@ save_*.bin
 *.dat
 dist/
 testdata/
+!tools/data/ds_template.sav
