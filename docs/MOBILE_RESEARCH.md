@@ -36,12 +36,21 @@ Files the port keeps in its save folder: `Chrono_sp_3_0.dat`, `Chrono_sp_6_0.dat
 - **Same encryption as Steam.** The `.dat` saves and `meta.bin` decrypt with the Steam Blowfish key and IV mask.
 - **Same save layout as Steam.** The saves are format **version 1** (current Steam saves are version 3). `tools/data/seq.json` parses all 7,880 plaintext bytes exactly; only the last 2 optional trailing fields are absent, which the Steam reader already treats as optional. Names, play time, gold and map all decode to sensible values.
 - **`meta.bin`** decrypts to the same JSON as Steam: `{"slotInfos": [{"savedTime": "<unix time>"}, ...]}` with 21 entries. In the sample, entries 0 and 20 are filled.
-- **File naming differs from Steam** (`Chrono_sp_N_0.dat` instead of `save_XX.bin`). By saved time and play time, entry 0 matches `Chrono_sp_3_0.dat` and entry 20 matches `Chrono_sp_6_0.dat`. The general slot → `N` rule still needs more samples.
-- **`common.bin`** is 26 bytes, not a multiple of 8, so it isn't Blowfish-CBC like the others. It likely holds settings. Purpose unknown.
+- **File naming: `Chrono_sp_N_0.dat`, N = Steam file number + 3.** A second sample (saves in entries 1 and 2, 53 s apart in both wall-clock and play time) gives:
 
-So the converter is mostly: decrypt the Steam save, write it out under the right `Chrono_sp_N_0.dat` name (possibly re-encoded as version 1 without the Steam-only trailing fields), and add its entry to `meta.bin`.
+  | meta entry | play time | file | Steam file for this entry |
+  |---|---|---|---|
+  | 0 | 0:01:35 | `Chrono_sp_3_0.dat` | `save_00.bin` |
+  | 1 | 0:02:11 | `Chrono_sp_4_0.dat` | `save_01.bin` |
+  | 2 | 0:03:04 | `Chrono_sp_5_0.dat` | `save_02.bin` |
+  | 20 | 0:01:20 | `Chrono_sp_6_0.dat` | `save_03.bin` (Steam's 3 ↔ 20 swap) |
+
+  Entry 20 landing on file 6 fits the same slot-3/slot-20 name swap the Steam game has, so the rule should be simply **`save_XX.bin` → `Chrono_sp_{XX+3}_0.dat`**. Not yet confirmed: entry 3 (in-game slot 4) should then be `Chrono_sp_23_0.dat`.
+- **`common.bin`**: a u16 length prefix (`0E 00`), then the usual Steam encryption (XOR'd IV + Blowfish-CBC, real length in the last 4 plaintext bytes). The plaintext is 10 bytes, e.g. `02 00 00 02 00 00 00 00 00 00`. Byte 3 matched the most recently saved meta entry in both samples (0, then 2), so it's probably the last-used slot. The game rewrites it on every save. The DS converter's README notes that Steam also has a `common.bin`.
+
+So the converter is: decrypt the Steam save, re-encrypt it as `Chrono_sp_{XX+3}_0.dat` (possibly re-encoded as version 1 without the Steam-only trailing fields), and set its entry's `savedTime` in `meta.bin`.
 
 Open questions:
-1. The slot → file-number rule (save to several known slots and pull the folder again).
+1. Confirm the 3 ↔ 20 swap: a save in entry 3 (in-game slot 4) should appear as `Chrono_sp_23_0.dat`.
 2. Whether the port loads a version-3 plaintext as-is, or needs it trimmed to version 1.
-3. Whether `common.bin` has to change.
+3. Whether `common.bin` needs updating (probably not: it only seems to remember the last-used slot).
