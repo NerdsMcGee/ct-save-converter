@@ -9,10 +9,10 @@ It's a single small Windows program (`ct-save-converter.exe`, no installer). It 
 ## Using it
 
 1. Download `ct-save-converter.exe` from the latest CI run (Actions → ci → artifact `ct-save-converter-windows`).
-2. **From**: pick the format and where the saves are. Steam saves open from `Documents\My Games\Chrono Trigger` automatically. For **Mobile**, use the mobile game's save folder, for example ct_nx's save folder copied off the Switch over FTP (the one with `Chrono_sp_*.dat` and `meta.bin`). For DS, pick the `.sav` file.
+2. **From**: pick the format and where the saves are. Steam saves open from `Documents\My Games\Chrono Trigger` automatically. For **Mobile**, use the mobile game's save folder. For ct_nx that's `/switch/ct_nx/saves` on the SD card: copy it to your PC (over FTP, for example) and pick the copy (the one with `Chrono_sp_*.dat` and `meta.bin`). For DS, pick the `.sav` file.
 3. Pick the save to convert in the list. Each slot shows play time, gold and the first character's name.
 4. **To**: pick the format and where to write. For Steam and Mobile, that's the save folder. For DS, a `.sav` file (an existing one keeps its other slots, a new one is created).
-5. Pick the slot to write into and click **Convert**. For a Switch, copy that folder back to the console.
+5. Pick the slot to write into and click **Convert**. For ct_nx, copy the folder's contents back to `/switch/ct_nx/saves` (back up the console's copy first).
 
 Warnings under the lists tell you before converting if a slot will be replaced or which settings fall back to defaults.
 
@@ -37,6 +37,7 @@ Slots start at 1, as in the games.
 
 | | Steam | Mobile (ct_nx on Switch) | DS |
 |---|---|---|---|
+| Location | `Documents\My Games\Chrono Trigger` | ct_nx: `/switch/ct_nx/saves` on the SD card. Android (unverified): `/data/data/com.square_enix.android_googleplay.chrono/files/` | any `.sav` file |
 | Files | `save_00.bin` … `save_20.bin` + `meta.bin` | `Chrono_sp_3_0.dat` … `Chrono_sp_23_0.dat` + `meta.bin` | one 64 KB `.sav`, 3 slots (also `.dsv`, 256 KB flashcart files, Action Replay `.duc`/`.dst`) |
 | Slot → file | `save_XX`, XX = slot − 1, slots 4 and 21 swapped | `Chrono_sp_{XX+3}_0.dat`, same swap | slot 1–3 |
 | Encoding | Blowfish, packed save struct | identical to Steam (version 1) | the game's native struct |

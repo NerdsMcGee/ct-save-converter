@@ -17,7 +17,7 @@ The folder is app-private: reading or writing it needs a rooted phone, an emulat
 
 ## Target: ct_nx, a homebrew Switch port of the mobile version
 
-The main target is [ct_nx](https://github.com/NaGaa95/ct_nx), a homebrew Switch port that runs the mobile game. Its saves can be reached over FTP from the console. All the samples and the console test below come from ct_nx. Its save folder holds `Chrono_sp_N_0.dat`, `meta.bin` and `common.bin` (see Findings).
+The main target is [ct_nx](https://github.com/NaGaa95/ct_nx), a homebrew Switch port that runs the mobile game. Its saves can be reached over FTP from the console. All the samples and the console test below come from ct_nx. Its save folder is `/switch/ct_nx/saves` on the SD card: a flat folder holding `Chrono_sp_N_0.dat`, `meta.bin` and `common.bin` (see Findings). The file names match the one Android report (`Chrono_sp_3_0.dat` in the app's `files/` folder); whether a phone's folder also has `meta.bin` and `common.bin` is unconfirmed.
 
 ## Plan
 
