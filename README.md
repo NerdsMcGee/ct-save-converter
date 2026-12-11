@@ -1,15 +1,15 @@
 # Chrono Trigger Save Converter: Steam ↔ Mobile ↔ DS
 
-Moves a Chrono Trigger save between the **Steam (PC)** version, the **mobile version** (tested with the homebrew Switch port of it; Android and iOS should use the same files but haven't been checked) and the **Nintendo DS** version, in any direction.
+Moves a Chrono Trigger save between the **Steam (PC)** version, the **mobile version** (tested with [ct_nx](https://github.com/NaGaa95/ct_nx), a homebrew Nintendo Switch port of it; Android and iOS should use the same files but haven't been checked) and the **Nintendo DS** version, in any direction.
 
 It's a single small Windows program (`ct-save-converter.exe`, no installer). It doesn't need the game installed.
 
-> Status: works on synthetic and real saves, and converted saves work on the Switch port (see Tested). Loading converted saves in the Steam and DS games hasn't been re-checked with this tool.
+> Status: works on synthetic and real saves, and converted saves work in the [ct_nx](https://github.com/NaGaa95/ct_nx) Switch port (see Tested). Loading converted saves in the Steam and DS games hasn't been re-checked with this tool.
 
 ## Using it
 
 1. Download `ct-save-converter.exe` from the latest CI run (Actions → ci → artifact `ct-save-converter-windows`).
-2. **From**: pick the format and where the saves are. Steam saves open from `Documents\My Games\Chrono Trigger` automatically. For **Mobile**, use the mobile game's save folder, for example the one you copied off the Switch (the one with `Chrono_sp_*.dat` and `meta.bin`). For DS, pick the `.sav` file.
+2. **From**: pick the format and where the saves are. Steam saves open from `Documents\My Games\Chrono Trigger` automatically. For **Mobile**, use the mobile game's save folder, for example ct_nx's save folder copied off the Switch over FTP (the one with `Chrono_sp_*.dat` and `meta.bin`). For DS, pick the `.sav` file.
 3. Pick the save to convert in the list. Each slot shows play time, gold and the first character's name.
 4. **To**: pick the format and where to write. For Steam and Mobile, that's the save folder. For DS, a `.sav` file (an existing one keeps its other slots, a new one is created).
 5. Pick the slot to write into and click **Convert**. For a Switch, copy that folder back to the console.
@@ -35,13 +35,13 @@ Slots start at 1, as in the games.
 
 ## How the formats relate
 
-| | Steam | Mobile (Switch port) | DS |
+| | Steam | Mobile (ct_nx on Switch) | DS |
 |---|---|---|---|
 | Files | `save_00.bin` … `save_20.bin` + `meta.bin` | `Chrono_sp_3_0.dat` … `Chrono_sp_23_0.dat` + `meta.bin` | one 64 KB `.sav`, 3 slots (also `.dsv`, 256 KB flashcart files, Action Replay `.duc`/`.dst`) |
 | Slot → file | `save_XX`, XX = slot − 1, slots 4 and 21 swapped | `Chrono_sp_{XX+3}_0.dat`, same swap | slot 1–3 |
 | Encoding | Blowfish, packed save struct | identical to Steam (version 1) | the game's native struct |
 
-- **Steam ↔ Mobile** is the same data re-encrypted under the other name, plus the slot's entry in `meta.bin`. Saves are written as version 1, which is what the Switch port writes and the Steam game also loads.
+- **Steam ↔ Mobile** is the same data re-encrypted under the other name, plus the slot's entry in `meta.bin`. Saves are written as version 1, which is what ct_nx writes and the Steam game also loads.
 - **To DS** uses the converter from [ct-steam-to-ds-windows](https://github.com/NerdsMcGee/ct-steam-to-ds-windows), unchanged. DS-only settings come from a built-in fresh DS save.
 - **From DS** runs that field map in reverse. The Steam-only fields with no DS equivalent (mostly settings such as volume) get the values the game itself writes.
 
@@ -53,7 +53,7 @@ Details: [docs/MOBILE_RESEARCH.md](docs/MOBILE_RESEARCH.md) and the DS project's
 - A real Switch-port save converted Switch→Steam→Switch and Switch→DS→Steam with every field and name intact (only the "last saved slot" field changes, as it should).
 - All 8 DS saves on GameFAQs (Action Replay `.duc`/`.dst`, 64–256 KB): every one of their 22 filled slots converts DS→Steam and DS→Mobile and back to DS with all 7,273 mapped fields unchanged. Rerun this on any saves with `python3 tests/check_real_saves.py <converter> <saves...>`.
 - PlayStation (PS1 port) saves are not supported: that port uses its own save layout.
-- On the Switch port (2026-12-11): three converted saves written into slots 6–8 of a real save folder showed the right location, party, play time and levels in the load menu and checked out in game. They were a Switch save sent through Steam and back, an early New Game+ DS save (GameFAQs 18484, slot 3) and a 100% DS save (GameFAQs 18394, slot 1).
+- In [ct_nx](https://github.com/NaGaa95/ct_nx) on a Switch (2026-12-11): three converted saves written into slots 6–8 of a real save folder showed the right location, party, play time and levels in the load menu and checked out in game. They were a Switch save sent through Steam and back, an early New Game+ DS save (GameFAQs 18484, slot 3) and a 100% DS save (GameFAQs 18394, slot 1).
 - Not re-checked with this tool: loading converted saves in the Steam game and on a DS (the DS converter it reuses was tested on hardware).
 
 ## Building

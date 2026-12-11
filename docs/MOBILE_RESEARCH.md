@@ -15,13 +15,13 @@ See ct-steam-to-ds's `docs/FORMAT.md`. Summary: 8-byte XOR'd IV + Blowfish-CBC (
 
 The folder is app-private: reading or writing it needs a rooted phone, an emulator with root (for example a rooted Android emulator image), or `adb backup` where the app allows it.
 
-## Target: homebrew Switch port of the mobile version
+## Target: ct_nx, a homebrew Switch port of the mobile version
 
-The main target is a homebrew Switch port that runs the mobile game. Its saves can be reached over FTP from the console. Where the port keeps them (SD card folder, file names) is still to be recorded here.
+The main target is [ct_nx](https://github.com/NaGaa95/ct_nx), a homebrew Switch port that runs the mobile game. Its saves can be reached over FTP from the console. All the samples and the console test below come from ct_nx. Its save folder holds `Chrono_sp_N_0.dat`, `meta.bin` and `common.bin` (see Findings).
 
 ## Plan
 
-1. **Collect samples.** On the Switch port, start a game, save in slot 1, note play time/gold/map, then pick up one item and save again. Pull the port's whole save folder over FTP each time.
+1. **Collect samples.** In ct_nx, start a game, save in slot 1, note play time/gold/map, then pick up one item and save again. Pull the port's whole save folder over FTP each time.
 2. **First look.** `python research/inspect_mobile.py files/*`. Check whether the Steam key works (possible, since the Steam port came from mobile), and whether the data is compressed or encrypted.
 3. **Find the codec.** If the Steam key fails, look in `libchrono*.so` for the save/load functions (strings like the file name pattern, Blowfish/AES S-box constants) and recover the key and layout. Emulate the loader as `research/emu_loader.py` did for Steam, if needed.
 4. **Map the fields.** Diff the two samples; compare against `ct-steam-dump --struct` output for a Steam save with the same values.
@@ -51,7 +51,7 @@ Files the port keeps in its save folder: `Chrono_sp_3_0.dat`, `Chrono_sp_6_0.dat
 
 So the converter is: decrypt the Steam save, re-encrypt it as `Chrono_sp_{XX+3}_0.dat` (possibly re-encoded as version 1 without the Steam-only trailing fields), and set its entry's `savedTime` in `meta.bin`.
 
-Confirmed on the console: the port lists and loads version-1 saves written by the converter, with `meta.bin` updated as above.
+Confirmed on the console with ct_nx: it lists and loads version-1 saves written by the converter, with `meta.bin` updated as above.
 
 Open questions:
 1. Whether the port also loads a version-3 plaintext as-is (the converter always writes version 1, so this doesn't matter in practice).
