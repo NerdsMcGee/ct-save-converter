@@ -170,7 +170,8 @@ check('Version 1 Steam save converts', v1_source)
 def listing():
     out = run('list', 'switch', switch)
     assert 'Chrono_sp_7_0.dat' in out and 'Crono' in out
-    assert run('list', 'ds', ds).count('Crono') == 2
+    rows = run('list', 'ds', ds).splitlines()
+    assert len(rows) == 3 and all('Crono' in r for r in rows[1:]), rows   # slot 1 is the built-in fresh save
     assert 'empty' in run('list', 'steam', steam)
 check('list', listing)
 
