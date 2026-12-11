@@ -15,9 +15,13 @@ See ct-steam-to-ds's `docs/FORMAT.md`. Summary: 8-byte XOR'd IV + Blowfish-CBC (
 
 The folder is app-private: reading or writing it needs a rooted phone, an emulator with root (for example a rooted Android emulator image), or `adb backup` where the app allows it.
 
+## Target: homebrew Switch port of the mobile version
+
+The main target is a homebrew Switch port that runs the mobile game. Its saves can be reached over FTP from the console. Where the port keeps them (SD card folder, file names) is still to be recorded here.
+
 ## Plan
 
-1. **Collect samples.** On a rooted emulator, start a game, save in slot 1, note play time/gold/map, then pick up one item and save again. Copy the whole `files/` folder each time.
+1. **Collect samples.** On the Switch port, start a game, save in slot 1, note play time/gold/map, then pick up one item and save again. Pull the port's whole save folder over FTP each time.
 2. **First look.** `python research/inspect_mobile.py files/*`. Check whether the Steam key works (possible, since the Steam port came from mobile), and whether the data is compressed or encrypted.
 3. **Find the codec.** If the Steam key fails, look in `libchrono*.so` for the save/load functions (strings like the file name pattern, Blowfish/AES S-box constants) and recover the key and layout. Emulate the loader as `research/emu_loader.py` did for Steam, if needed.
 4. **Map the fields.** Diff the two samples; compare against `ct-steam-dump --struct` output for a Steam save with the same values.

@@ -2,7 +2,7 @@
 
 **Status: work in progress.** The Steam side is done; the mobile save format is still being worked out.
 
-This will convert a save from the **Steam (PC) version of Chrono Trigger** into a save for the **mobile version** (Android, and iOS if the formats match), the same way [ct-steam-to-ds-windows](https://github.com/NerdsMcGee/ct-steam-to-ds-windows) does for the Nintendo DS.
+This will convert a save from the **Steam (PC) version of Chrono Trigger** into a save for the **mobile version**, first for a homebrew Nintendo Switch port of the mobile game (the main target), and Android/iOS if their files match. It works the same way [ct-steam-to-ds-windows](https://github.com/NerdsMcGee/ct-steam-to-ds-windows) does for the Nintendo DS.
 
 ## What works now
 
@@ -20,8 +20,8 @@ Run on `meta.bin` it prints the save index JSON.
 
 Nothing public documents the mobile save format. The research plan and known leads are in [docs/MOBILE_RESEARCH.md](docs/MOBILE_RESEARCH.md). In short, the work needs:
 
-1. **Real mobile saves**, ideally from the same playthrough at a few points (for example, before and after picking up one item).
-2. **The game binary** (`libchrono*.so` from the APK) to find the save code and any key, the same way the Steam loader was emulated for the DS converter. It's not included and won't be committed.
+1. **Real saves from the Switch port**, pulled over FTP, ideally from the same playthrough at a few points (for example, before and after picking up one item).
+2. **The port's save code** (the mobile game's native library, or the port's own wrapper) to find any key and the layout, the same way the Steam loader was emulated for the DS converter. Game binaries are not included and won't be committed.
 
 The Steam release was ported from the mobile version, so the save structure is probably closely related. That would make the converter mostly a re-encoding job.
 

@@ -42,9 +42,9 @@ int main(int argc, char **argv) {
     if (argc == 4) { fprintf(stderr, "unknown option %s\n", argv[2]); return 2; }
 
     uint32_t t = s.v[0x2ac0 / 4];
-    printf("version     %d\nplaintext   %zu bytes\nplay time   %u:%02u:%02u\ngold        %u\n"
+    printf("version     %d\nplaintext   %lu bytes\nplay time   %u:%02u:%02u\ngold        %u\n"
            "save count  %u\nmap         %u\nnames      ",
-           plain[0], plen, t / 3600, t / 60 % 60, t % 60, s.v[0x2ab4 / 4], s.v[0x2ab8 / 4], s.v[0x1000 / 4]);
+           plain[0], (unsigned long)plen, t / 3600, t / 60 % 60, t % 60, s.v[0x2ab4 / 4], s.v[0x2ab8 / 4], s.v[0x1000 / 4]);
     for (int k = 0; k < 10; k++) printf(" %.*s", s.namelen[k], s.name[k]);
     printf("\n");
     free(plain); free(raw);
