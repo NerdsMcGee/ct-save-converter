@@ -1,47 +1,75 @@
-# Chrono Trigger Steam → Mobile Save Converter
+# Chrono Trigger Save Converter: Steam ↔ Switch ↔ DS
 
-**Status: work in progress.** The Steam side is done; the mobile save format is still being worked out.
+Moves a Chrono Trigger save between the **Steam (PC)** version, the **mobile version** (as run by the homebrew Switch port) and the **Nintendo DS** version, in any direction.
 
-This will convert a save from the **Steam (PC) version of Chrono Trigger** into a save for the **mobile version**, first for a homebrew Nintendo Switch port of the mobile game (the main target), and Android/iOS if their files match. It works the same way [ct-steam-to-ds-windows](https://github.com/NerdsMcGee/ct-steam-to-ds-windows) does for the Nintendo DS.
+It's a single small Windows program (`ct-save-converter.exe`, no installer). It doesn't need the game installed.
 
-## What works now
+> Status: works on synthetic and real saves (see Tested). Loading converted saves in each game is still being checked.
 
-`ct-steam-dump` decrypts a Steam `save_XX.bin` and unpacks it into the game's save structure. This code is the tested Steam reader from ct-steam-to-ds, unchanged.
+## Using it
+
+1. Download `ct-save-converter.exe` from the latest CI run (Actions → ci → artifact `ct-save-converter-windows`).
+2. **From**: pick the format and where the saves are. Steam saves open from `Documents\My Games\Chrono Trigger` automatically. For the Switch, use the save folder you copied off the console (the one with `Chrono_sp_*.dat` and `meta.bin`). For DS, pick the `.sav` file.
+3. Pick the save to convert in the list. Each slot shows play time, gold and the first character's name.
+4. **To**: pick the format and where to write. For Steam and Switch, that's the save folder. For DS, a `.sav` file (an existing one keeps its other slots, a new one is created).
+5. Pick the slot to write into and click **Convert**. Then copy the Switch folder back to the console if that was the target.
+
+Warnings under the lists tell you before converting if a slot will be replaced or which settings fall back to defaults.
+
+### Safety
+
+- The source save is only ever read.
+- With **Back up any file that gets replaced** ticked (the default), every replaced file is kept next to it as `<name>.<date-time>.bak`.
+- Files are written to a temporary name first, then swapped in.
+- It refuses to convert between the same format, to put Steam and Switch saves in the same folder (both use `meta.bin`), or to write a DS save named `.bin`/`.dat`.
+
+### Command line
 
 ```
-ct-steam-dump <save_XX.bin>                    # summary: version, play time, gold, map, names
-ct-steam-dump <save_XX.bin> --plain  out.bin   # decrypted plaintext
-ct-steam-dump <save_XX.bin> --struct out.bin   # unpacked struct (0x7C34 bytes, one LE u32 per field)
+ct-save-converter.exe list <steam|switch|ds> <folder or .sav>
+ct-save-converter.exe convert <from-format> <from> <from-slot> <to-format> <to> <to-slot> [--no-backup]
+ct-save-converter.exe decrypt <file> <out>      # decrypt a Steam/Switch save or meta.bin
 ```
 
-Run on `meta.bin` it prints the save index JSON.
+Slots start at 1, as in the games.
 
-## What's missing: the mobile format
+## How the formats relate
 
-Nothing public documents the mobile save format. The research plan and known leads are in [docs/MOBILE_RESEARCH.md](docs/MOBILE_RESEARCH.md). In short, the work needs:
+| | Steam | Switch (mobile port) | DS |
+|---|---|---|---|
+| Files | `save_00.bin` … `save_20.bin` + `meta.bin` | `Chrono_sp_3_0.dat` … `Chrono_sp_23_0.dat` + `meta.bin` | one 64 KB `.sav`, 3 slots |
+| Slot → file | `save_XX`, XX = slot − 1, slots 4 and 21 swapped | `Chrono_sp_{XX+3}_0.dat`, same swap | slot 1–3 |
+| Encoding | Blowfish, packed save struct | identical to Steam (version 1) | the game's native struct |
 
-1. **Real saves from the Switch port**, pulled over FTP, ideally from the same playthrough at a few points (for example, before and after picking up one item).
-2. **The port's save code** (the mobile game's native library, or the port's own wrapper) to find any key and the layout, the same way the Steam loader was emulated for the DS converter. Game binaries are not included and won't be committed.
+- **Steam ↔ Switch** is the same data re-encrypted under the other name, plus the slot's entry in `meta.bin`. Saves are written as version 1, which is what the Switch port writes and the Steam game also loads.
+- **To DS** uses the converter from [ct-steam-to-ds-windows](https://github.com/NerdsMcGee/ct-steam-to-ds-windows), unchanged. DS-only settings come from a built-in fresh DS save.
+- **From DS** runs that field map in reverse. The Steam-only fields with no DS equivalent (mostly settings such as volume) get the values the game itself writes.
 
-The Steam release was ported from the mobile version, so the save structure is probably closely related. That would make the converter mostly a re-encoding job.
+Details: [docs/MOBILE_RESEARCH.md](docs/MOBILE_RESEARCH.md) and the DS project's `docs/FORMAT.md`.
 
-`research/inspect_mobile.py` gives a first look at a mobile save file: size, header, entropy, and whether the Steam key decrypts it.
+## Tested
+
+- `make test` builds synthetic saves and checks every direction field by field: Steam→Switch, Switch→Steam (including the slot 4/21 swap), →DS (all 7,273 mapped fields and checksums), DS→Steam (mapped fields, defaults, names), inserting into a DS save without touching its other slots, `meta.bin` updates, backups and refusals.
+- A real Switch-port save converted Switch→Steam→Switch and Switch→DS→Steam with every field and name intact (only the "last saved slot" field changes, as it should).
+- Not yet checked: loading the converted saves in each game.
 
 ## Building
 
+Cross-compile from Linux or macOS with mingw-w64, or build natively with MSYS2/MinGW:
+
 ```
-make                 # ct-steam-dump (Linux/macOS/MSYS2)
-make ct-steam-dump.exe   # Windows, cross-compiled with mingw-w64
-make test            # needs python3 and pycryptodome
+make ct-save-converter.exe   # Windows GUI + command line
+make                          # command-line build for Linux/macOS
+make test                     # needs python3 and pycryptodome
 ```
 
-CI builds both and runs the test on every push.
+CI builds both and runs the tests on every push.
 
 ## Credits
 
-Steam format, field table (`tools/data/seq.json`, `src/tables.h`) and reader code from [ct-steam-to-ds-windows](https://github.com/NerdsMcGee/ct-steam-to-ds-windows).
+Steam format, field tables, DS converter core and built-in DS save from [ct-steam-to-ds-windows](https://github.com/NerdsMcGee/ct-steam-to-ds-windows) (see its credits).
 
-Chrono Trigger is a trademark of Square Enix. This project is not affiliated with or endorsed by Square Enix. No game code or assets are included.
+Chrono Trigger is a trademark of Square Enix. This project is not affiliated with or endorsed by Square Enix or Nintendo. No game code or assets are included.
 
 ## License
 

@@ -6,3 +6,4 @@ __pycache__/
 *.sav
 save_*.bin
 *.dat
+dist/
