@@ -49,6 +49,16 @@ void ct_slot_file(ct_fmt f, int slot, char *buf, size_t n) {
 static int ds_image_ok(const uint8_t *img, size_t len) {
     return img && len >= CT_DS_SAVE_SIZE && memcmp(img + 4, TITLE_FMT, sizeof TITLE_FMT) == 0;
 }
+/* Read a DS save file. Action Replay backups (.duc) put a 500-byte "ARDS000000000001" header
+ * in front of the raw save; *hdr gets that offset (0 for plain .sav/.dsv files, which may also
+ * be longer than 64 KB). Returns the whole file; the 64 KB save starts at buf + *hdr. */
+#define ARDS_HDR 500
+static uint8_t *ds_read(const char *path, size_t *len, size_t *hdr) {
+    uint8_t *d = io_read(path, len);
+    *hdr = 0;
+    if (d && *len >= ARDS_HDR + CT_DS_SAVE_SIZE && memcmp(d, "ARDS000000000001", 16) == 0) *hdr = ARDS_HDR;
+    return d;
+}
 static int ds_slot_ok(const uint8_t *img, int slot) {
     const uint8_t *sl = img + DS_SLOT_OFF(slot);
     return memcmp(sl + 4, TITLE_SAVE, sizeof TITLE_SAVE) == 0 && le32(sl) == sum_bytes(sl + 4, DS_SLOT_SIZE - 4);
@@ -140,9 +150,9 @@ int ct_list(ct_fmt f, const char *path, ct_slot slots[CT_MAX_SLOTS]) {
     int found = 0;
     if (f == CT_DS) {
         if (io_is_dir(path)) return -2;
-        size_t n; uint8_t *img = io_read(path, &n);
-        if (!img) return io_exists(path) ? -2 : 0;
-        if (!ds_image_ok(img, n)) { free(img); return -2; }
+        size_t n, h; uint8_t *buf = ds_read(path, &n, &h), *img = buf + h;
+        if (!buf) return io_exists(path) ? -2 : 0;
+        if (!ds_image_ok(img, n - h)) { free(buf); return -2; }
         for (int i = 0; i < 3; i++) {
             if (!ds_slot_ok(img, i)) continue;
             const uint8_t *sl = img + DS_SLOT_OFF(i);
@@ -152,7 +162,7 @@ int ct_list(ct_fmt f, const char *path, ct_slot slots[CT_MAX_SLOTS]) {
             ds_name(sl + 0xc98, (uint8_t *)slots[i].name);
             found++;
         }
-        free(img);
+        free(buf);
         return found;
     }
     if (!io_is_dir(path)) return -1;
@@ -182,8 +192,8 @@ int ct_detect(const char *path) {
         }
         return st && !sw ? CT_STEAM : sw && !st ? CT_SWITCH : -1;
     }
-    size_t n; uint8_t *d = io_read(path, &n);
-    int ds = ds_image_ok(d, n);
+    size_t n, h; uint8_t *d = ds_read(path, &n, &h);
+    int ds = d && ds_image_ok(d + h, n - h);
     free(d);
     return ds ? CT_DS : -1;
 }
@@ -220,11 +230,11 @@ int ct_transfer(ct_fmt from, const char *fp, int fs, ct_fmt to, const char *tp, 
 
     /* read the source slot */
     if (from == CT_DS) {
-        size_t n;
-        if (!(img = io_read(fp, &n))) FAIL("Couldn't read the DS save.");
-        if (!ds_image_ok(img, n)) FAIL("This isn't a Chrono Trigger DS save.");
-        if (!ds_slot_ok(img, fs)) FAIL("DS slot %d is empty.", fs + 1);
-        ds_to_struct(img, fs, s);
+        size_t n, h;
+        if (!(img = ds_read(fp, &n, &h))) FAIL("Couldn't read the DS save.");
+        if (!ds_image_ok(img + h, n - h)) FAIL("This isn't a Chrono Trigger DS save.");
+        if (!ds_slot_ok(img + h, fs)) FAIL("DS slot %d is empty.", fs + 1);
+        ds_to_struct(img + h, fs, s);
     } else {
         if (!io_is_dir(fp)) FAIL("The %s folder doesn't exist.", ct_fmt_name(from));
         int st = load_slot(from, fp, fs, s, &raw, &rawlen);
@@ -239,15 +249,17 @@ int ct_transfer(ct_fmt from, const char *fp, int fs, ct_fmt to, const char *tp, 
         if (io_is_dir(tp)) FAIL("For a DS save, choose a file (for example \"Chrono Trigger.sav\"), not a folder.");
         if (ends_with(tp, ".bin") || ends_with(tp, ".dat"))
             FAIL("The DS save name ends in .bin or .dat, like Steam and Switch saves. Use a name ending in .sav.");
-        size_t blen = 0;
-        base = io_read(tp, &blen);
+        size_t blen = 0, bh = 0;
+        base = ds_read(tp, &blen, &bh);
         if (base && blen == 0) { free(base); base = NULL; }
         static uint8_t out[CT_DS_SAVE_SIZE];
         ct_info_t info;
-        if (ct_convert(raw, rawlen, base, blen, ts, out, &info, err, errlen)) goto done;
+        if (ct_convert(raw, rawlen, base ? base + bh : NULL, blen - bh, ts, out, &info, err, errlen)) goto done;
         if (base && backup && io_backup(tp, res->backups[0], sizeof res->backups[0]))
             FAIL("Couldn't back up the existing DS save, so nothing was changed.");
-        if (io_write(tp, out, sizeof out)) FAIL("Couldn't write the DS save.");
+        /* an existing file keeps its size and any Action Replay header; only the 64 KB save changes */
+        if (base) memcpy(base + bh, out, sizeof out);
+        if (base ? io_write(tp, base, blen) : io_write(tp, out, sizeof out)) FAIL("Couldn't write the DS save.");
         snprintf(res->written[0], sizeof res->written[0], "%s", tp);
         rc = 0;
         goto done;

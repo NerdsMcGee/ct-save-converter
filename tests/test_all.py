@@ -186,6 +186,32 @@ def refusals():
 check('Refusals', refusals)
 
 
+def action_replay_and_big_files():
+    img = open(ds, 'rb').read()[:0x10000]
+    hdr = b'ARDS000000000001' + 'Chrono Trigger'.encode('utf-16-le')
+    hdr += bytes(500 - len(hdr))
+    duc = os.path.join(T, 'game.duc'); open(duc, 'wb').write(hdr + img)
+    big = os.path.join(T, 'big.sav'); open(big, 'wb').write(img + b'\xff' * (0x40000 - 0x10000))
+    rows = run('list', 'ds', duc).splitlines()
+    assert all('Crono' in r for r in rows[1:]), rows
+    d4 = os.path.join(T, 'steam4'); os.mkdir(d4)
+    run('convert', 'ds', duc, '2', 'steam', d4, '1')
+    V, names = read_save(d4, 'save_00.bin')
+    for o in dsmap:
+        if o not in V1_DROPPED: assert V[o] == src_vals[o], 'field %#x' % o
+    for target in (duc, big):
+        before = open(target, 'rb').read()
+        run('convert', 'steam', d4, '1', 'ds', target, '1')
+        after = open(target, 'rb').read()
+        off = 500 if target == duc else 0
+        assert len(after) == len(before) and after[:off] == before[:off], 'header/size kept'
+        assert after[off + 0x10000:] == before[off + 0x10000:], 'data after the save kept'
+        assert after[off + 0x2828:off + 0x7828] == before[off + 0x2828:off + 0x7828], 'other slots kept'
+        rows = run('list', 'ds', target).splitlines()
+        assert 'Crono' in rows[0], rows
+check('Action Replay .duc and 256 KB DS saves (read, write back, keep header and size)', action_replay_and_big_files)
+
+
 def source_untouched():
     assert decrypt(open(os.path.join(steam, 'save_01.bin'), 'rb').read()) == src_plain
 check('Source save unchanged', source_untouched)

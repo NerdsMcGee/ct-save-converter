@@ -172,7 +172,7 @@ static void browse(side_t *sd) {
         OPENFILENAMEW ofn = {0};
         ofn.lStructSize = sizeof ofn;
         ofn.hwndOwner = g_wnd;
-        ofn.lpstrFilter = L"DS save (*.sav, *.dsv)\0*.sav;*.dsv\0All files\0*.*\0";
+        ofn.lpstrFilter = L"DS save (*.sav, *.dsv, Action Replay *.duc)\0*.sav;*.dsv;*.duc\0All files\0*.*\0";
         ofn.lpstrFile = file;
         ofn.nMaxFile = IO_PATH_MAX;
         ofn.lpstrDefExt = L"sav";
