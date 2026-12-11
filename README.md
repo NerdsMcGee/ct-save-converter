@@ -37,7 +37,7 @@ Slots start at 1, as in the games.
 
 | | Steam | Switch (mobile port) | DS |
 |---|---|---|---|
-| Files | `save_00.bin` … `save_20.bin` + `meta.bin` | `Chrono_sp_3_0.dat` … `Chrono_sp_23_0.dat` + `meta.bin` | one 64 KB `.sav`, 3 slots |
+| Files | `save_00.bin` … `save_20.bin` + `meta.bin` | `Chrono_sp_3_0.dat` … `Chrono_sp_23_0.dat` + `meta.bin` | one 64 KB `.sav`, 3 slots (also `.dsv`, 256 KB flashcart files, Action Replay `.duc`/`.dst`) |
 | Slot → file | `save_XX`, XX = slot − 1, slots 4 and 21 swapped | `Chrono_sp_{XX+3}_0.dat`, same swap | slot 1–3 |
 | Encoding | Blowfish, packed save struct | identical to Steam (version 1) | the game's native struct |
 
@@ -51,6 +51,8 @@ Details: [docs/MOBILE_RESEARCH.md](docs/MOBILE_RESEARCH.md) and the DS project's
 
 - `make test` builds synthetic saves and checks every direction field by field: Steam→Switch, Switch→Steam (including the slot 4/21 swap), →DS (all 7,273 mapped fields and checksums), DS→Steam (mapped fields, defaults, names), inserting into a DS save without touching its other slots, `meta.bin` updates, backups and refusals.
 - A real Switch-port save converted Switch→Steam→Switch and Switch→DS→Steam with every field and name intact (only the "last saved slot" field changes, as it should).
+- All 8 DS saves on GameFAQs (Action Replay `.duc`/`.dst`, 64–256 KB): every one of their 22 filled slots converts DS→Steam and DS→Switch and back to DS with all 7,273 mapped fields unchanged. Rerun this on any saves with `python3 tests/check_real_saves.py <converter> <saves...>`.
+- PlayStation (PS1 port) saves are not supported: that port uses its own save layout.
 - Not yet checked: loading the converted saves in each game.
 
 ## Building
