@@ -33,7 +33,7 @@ typedef struct {
     ct_slot slots[CT_MAX_SLOTS];
     int listed;                /* ct_list result */
     int sel;
-    wchar_t last_dir[2][IO_PATH_MAX]; /* remembered location per kind: [0] folder (Steam/Switch), [1] DS file */
+    wchar_t last_dir[2][IO_PATH_MAX]; /* remembered location per kind: [0] folder (Steam/Mobile), [1] DS file */
 } side_t;
 
 static side_t g_side[2];
@@ -51,7 +51,7 @@ static void get_path(side_t *sd, wchar_t *w, char *u) {
     GetWindowTextW(item(sd, R_PATH), w, IO_PATH_MAX);
     to_utf8(w, u, 3 * IO_PATH_MAX);
 }
-static const wchar_t *fmt_w(ct_fmt f) { return f == CT_STEAM ? L"Steam" : f == CT_SWITCH ? L"Switch" : L"DS"; }
+static const wchar_t *fmt_w(ct_fmt f) { return f == CT_STEAM ? L"Steam" : f == CT_MOBILE ? L"Mobile" : L"DS"; }
 static void fmt_time(uint32_t t, wchar_t *b, int n) { _snwprintf(b, n, L"%u:%02u:%02u", t / 3600, t / 60 % 60, t % 60); }
 
 static void steam_save_dir(wchar_t *dir, size_t n) {
@@ -90,7 +90,7 @@ static void update_warning(void) {
         if (FROM->fmt == CT_DS) ADD(L"Steam-only settings (volume and similar) use the game's defaults. ");
     }
     if (FROM->fmt != CT_DS && TO->fmt != CT_DS && FROM->fmt != TO->fmt && fpw[0] && tpw[0] && io_same(fpu, tpu))
-        ADD(L"From and To are the same folder: keep Steam and Switch saves in separate folders. ");
+        ADD(L"From and To are the same folder: keep Steam and Mobile saves in separate folders. ");
 #undef ADD
     SetWindowTextW(g_warn, w);
 }
@@ -254,7 +254,7 @@ static void build_side(side_t *sd, const wchar_t *title, int x) {
     int b = sd->base;
     add(L"BUTTON", title, BS_GROUPBOX, 0, x, 8, 392, 384, b + 6);
     add(L"BUTTON", L"Steam", BS_AUTORADIOBUTTON | WS_GROUP | WS_TABSTOP, 0, x + 14, 30, 80, 22, b + 0);
-    add(L"BUTTON", L"Switch", BS_AUTORADIOBUTTON, 0, x + 100, 30, 80, 22, b + 1);
+    add(L"BUTTON", L"Mobile", BS_AUTORADIOBUTTON, 0, x + 100, 30, 80, 22, b + 1);
     add(L"BUTTON", L"DS", BS_AUTORADIOBUTTON, 0, x + 186, 30, 80, 22, b + 2);
     add(L"EDIT", L"", ES_AUTOHSCROLL | WS_TABSTOP | WS_GROUP, WS_EX_CLIENTEDGE, x + 14, 60, 284, 24, b + R_PATH);
     add(L"BUTTON", L"Browse…", WS_TABSTOP, 0, x + 304, 59, 76, 26, b + R_BROWSE);
@@ -294,9 +294,9 @@ static LRESULT CALLBACK wndproc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
         g_status = add(L"STATIC", L"Pick a save on the left and a slot on the right, then click Convert.", SS_LEFT, 0,
                        14, 470, 660, 52, ID_STATUS);
         add(L"BUTTON", L"Convert", BS_DEFPUSHBUTTON | WS_TABSTOP, 0, 692, 398, 118, 30, ID_CONVERT);
-        FROM->fmt = CT_SWITCH; TO->fmt = CT_STEAM;   /* so set_format sees a change */
+        FROM->fmt = CT_MOBILE; TO->fmt = CT_STEAM;   /* so set_format sees a change */
         set_format(FROM, CT_STEAM, 0);
-        set_format(TO, CT_SWITCH, 0);
+        set_format(TO, CT_MOBILE, 0);
         return 0;
     }
     case WM_COMMAND: {
@@ -379,7 +379,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR cmd, int show) {
     RECT r = {0, 0, S(820), S(530)};
     DWORD style = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX;
     AdjustWindowRect(&r, style, FALSE);
-    HWND w = CreateWindowW(wc.lpszClassName, L"Chrono Trigger save converter: Steam, Switch, DS", style,
+    HWND w = CreateWindowW(wc.lpszClassName, L"Chrono Trigger save converter: Steam, Mobile, DS", style,
                            CW_USEDEFAULT, CW_USEDEFAULT, r.right - r.left, r.bottom - r.top, NULL, NULL, inst, NULL);
     ShowWindow(w, show);
     MSG m;

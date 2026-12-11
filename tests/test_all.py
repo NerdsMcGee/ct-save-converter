@@ -81,34 +81,34 @@ ds = os.path.join(T, 'game.sav')
 
 
 def steam_to_switch():
-    run('convert', 'steam', steam, '2', 'switch', switch, '5')
+    run('convert', 'steam', steam, '2', 'switch', switch, '5')   # old name still accepted
     p = decrypt(open(os.path.join(switch, 'Chrono_sp_7_0.dat'), 'rb').read())   # slot 5 = index 4 -> file 7
-    assert p[0] == 1, 'Switch saves are written as version 1'
+    assert p[0] == 1, 'Mobile saves are written as version 1'
     V, names = parse(p)
     same_fields(src_vals, V, skip=V1_DROPPED | {LASTSLOT})
     assert V[LASTSLOT] == 4 and names == NAMES
     t = meta_times(switch)
     assert t[4] > 1e9 and sum(1 for x in t if x) == 1
-check('Steam slot 2 -> Switch slot 5 (Chrono_sp_7_0.dat, meta.bin)', steam_to_switch)
+check('Steam slot 2 -> Mobile slot 5 (Chrono_sp_7_0.dat, meta.bin)', steam_to_switch)
 
 
 def switch_to_steam_slot4():
-    run('convert', 'switch', switch, '5', 'steam', steam2, '4')
+    run('convert', 'mobile', switch, '5', 'steam', steam2, '4')
     V, names = read_save(steam2, 'save_20.bin')          # slot 4 is save_20.bin
     same_fields(src_vals, V, skip=V1_DROPPED | {LASTSLOT})
     assert V[LASTSLOT] == 3 and names == NAMES and meta_times(steam2)[3] > 0
-check('Switch slot 5 -> Steam slot 4 (save_20.bin)', switch_to_steam_slot4)
+check('Mobile slot 5 -> Steam slot 4 (save_20.bin)', switch_to_steam_slot4)
 
 
 def slot21():
-    run('convert', 'steam', steam, '2', 'switch', switch, '21')
+    run('convert', 'steam', steam, '2', 'mobile', switch, '21')
     V, _ = read_save(switch, 'Chrono_sp_6_0.dat')
     assert V[LASTSLOT] == 255
-check('Steam -> Switch slot 21 (Chrono_sp_6_0.dat, last slot 255)', slot21)
+check('Steam -> Mobile slot 21 (Chrono_sp_6_0.dat, last slot 255)', slot21)
 
 
 def to_ds():
-    run('convert', 'switch', switch, '5', 'ds', ds, '2')
+    run('convert', 'mobile', switch, '5', 'ds', ds, '2')
     d = open(ds, 'rb').read()
     assert len(d) == 0x10000
     base = 0x28 + 0x2800
@@ -116,7 +116,7 @@ def to_ds():
         if o in V1_DROPPED: continue
         assert int.from_bytes(d[base + off:base + off + w], 'little') == src_vals[o], 'DS field %#x' % o
     assert struct.unpack_from('<I', d, base)[0] == sum(d[base + 4:base + 0x2800]) & 0xffffffff
-check('Switch slot 5 -> DS slot 2 (all mapped fields, checksum)', to_ds)
+check('Mobile slot 5 -> DS slot 2 (all mapped fields, checksum)', to_ds)
 
 
 def from_ds():
@@ -140,19 +140,19 @@ check('Writing DS slot 3 keeps slot 2', ds_insert_keeps_other_slots)
 def backups():
     baks = lambda: set(glob.glob(os.path.join(switch, '*.bak')))
     before = baks()
-    out = run('convert', 'steam', steam, '2', 'switch', switch, '5')
+    out = run('convert', 'steam', steam, '2', 'mobile', switch, '5')
     made = baks() - before
     assert len(made) == 2 and any('Chrono_sp_7_0.dat.' in b for b in made) and any('meta.bin.' in b for b in made), made
     assert 'backup' in out
     before = baks()
-    run('convert', 'steam', steam, '2', 'switch', switch, '5', '--no-backup')
+    run('convert', 'steam', steam, '2', 'mobile', switch, '5', '--no-backup')
     assert baks() == before
 check('Backups when replacing, none with --no-backup', backups)
 
 
 def meta_preserved():
     t1 = meta_times(switch)
-    run('convert', 'steam', steam, '2', 'switch', switch, '1')
+    run('convert', 'steam', steam, '2', 'mobile', switch, '1')
     t2 = meta_times(switch)
     assert t2[4] == t1[4] and t2[20] == t1[20] and t2[0] > 0
 check('meta.bin keeps the other slots', meta_preserved)
@@ -161,14 +161,14 @@ check('meta.bin keeps the other slots', meta_preserved)
 def v1_source():
     p1, v1 = make_plain(random.Random(7), 1)
     open(os.path.join(steam, 'save_05.bin'), 'wb').write(encrypt(p1))
-    run('convert', 'steam', steam, '6', 'switch', switch, '6')
+    run('convert', 'steam', steam, '6', 'mobile', switch, '6')
     V, _ = read_save(switch, 'Chrono_sp_8_0.dat')
     same_fields(v1, V, skip={LASTSLOT})
 check('Version 1 Steam save converts', v1_source)
 
 
 def listing():
-    out = run('list', 'switch', switch)
+    out = run('list', 'mobile', switch)
     assert 'Chrono_sp_7_0.dat' in out and 'Crono' in out
     rows = run('list', 'ds', ds).splitlines()
     assert len(rows) == 3 and all('Crono' in r for r in rows[1:]), rows   # slot 1 is the built-in fresh save
@@ -178,10 +178,10 @@ check('list', listing)
 
 def refusals():
     run('convert', 'steam', steam, '2', 'steam', steam2, '1', ok=False)                          # same format
-    run('convert', 'steam', steam, '2', 'switch', steam, '1', ok=False)                          # same folder
-    run('convert', 'steam', steam, '3', 'switch', switch, '1', ok=False)                         # empty slot
+    run('convert', 'steam', steam, '2', 'mobile', steam, '1', ok=False)                          # same folder
+    run('convert', 'steam', steam, '3', 'mobile', switch, '1', ok=False)                         # empty slot
     run('convert', 'steam', steam, '2', 'ds', os.path.join(steam, 'save_02.bin'), '1', ok=False)  # .bin as DS
-    run('convert', 'steam', steam, '2', 'switch', os.path.join(T, 'nope'), '1', ok=False)        # no folder
+    run('convert', 'steam', steam, '2', 'mobile', os.path.join(T, 'nope'), '1', ok=False)        # no folder
     assert os.path.getsize(os.path.join(steam, 'save_02.bin')) == 0
 check('Refusals', refusals)
 

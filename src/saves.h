@@ -1,13 +1,13 @@
 /* One interface over the three save formats.
  *   Steam  : a folder with save_00.bin .. save_20.bin and meta.bin
- *   Switch : a folder with Chrono_sp_3_0.dat .. Chrono_sp_23_0.dat and meta.bin
+ *   Mobile : a folder with Chrono_sp_3_0.dat .. Chrono_sp_23_0.dat and meta.bin
  *   DS     : one 64 KB .sav file with 3 slots
  * Slots are 0-based here (shown 1-based to people). */
 #pragma once
 #include <stddef.h>
 #include <stdint.h>
 
-typedef enum { CT_STEAM = 0, CT_SWITCH = 1, CT_DS = 2 } ct_fmt;
+typedef enum { CT_STEAM = 0, CT_MOBILE = 1, CT_DS = 2 } ct_fmt;
 #define CT_MAX_SLOTS 21
 
 typedef struct {
@@ -15,7 +15,7 @@ typedef struct {
     uint32_t play_seconds;
     uint32_t gold;
     char     name[32];         /* first character name */
-    char     file[40];         /* file name in the folder (Steam/Switch) */
+    char     file[40];         /* file name in the folder (Steam/Mobile) */
 } ct_slot;
 
 typedef struct {

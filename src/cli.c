@@ -1,7 +1,7 @@
 /* Command line:
- *   ct-save-converter list <steam|switch|ds> <folder or .sav>
+ *   ct-save-converter list <steam|mobile|ds> <folder or .sav>
  *   ct-save-converter convert <from-format> <from> <from-slot> <to-format> <to> <to-slot> [--no-backup]
- *   ct-save-converter decrypt <file> <out>     decrypt a Steam/Switch save or meta.bin
+ *   ct-save-converter decrypt <file> <out>     decrypt a Steam/Mobile save or meta.bin
  *   ct-save-converter struct  <file> <out>     unpacked save struct (0x7C34 bytes, one LE u32 per field)
  * Slots are numbered from 1, as in the games. */
 #include "cli.h"
@@ -15,16 +15,16 @@
 static int usage(void) {
     fprintf(stderr,
         "usage:\n"
-        "  ct-save-converter list <steam|switch|ds> <folder or .sav>\n"
+        "  ct-save-converter list <steam|mobile|ds> <folder or .sav>\n"
         "  ct-save-converter convert <from-format> <from> <from-slot> <to-format> <to> <to-slot> [--no-backup]\n"
         "  ct-save-converter decrypt <file> <out>\n"
         "  ct-save-converter struct <file> <out>\n"
-        "Steam and Switch take the save folder, DS takes the .sav file. Slots start at 1.\n");
+        "Steam and mobile take the save folder, DS takes the .sav file. Slots start at 1.\n");
     return 2;
 }
 static int parse_fmt(const char *s) {
     if (!strcmp(s, "steam")) return CT_STEAM;
-    if (!strcmp(s, "switch") || !strcmp(s, "mobile")) return CT_SWITCH;
+    if (!strcmp(s, "mobile") || !strcmp(s, "switch")) return CT_MOBILE;   /* "switch" kept as an alias */
     if (!strcmp(s, "ds")) return CT_DS;
     return -1;
 }
@@ -75,7 +75,7 @@ int cli_main(int argc, char **argv) {
         if (!raw) { fprintf(stderr, "Can't read %s\n", argv[2]); return 1; }
         uint8_t *plain = steam_decrypt(raw, n, &plen);
         free(raw);
-        if (!plain) { fprintf(stderr, "Not a Chrono Trigger Steam/Switch file (decryption failed).\n"); return 1; }
+        if (!plain) { fprintf(stderr, "Not a Chrono Trigger Steam/Mobile file (decryption failed).\n"); return 1; }
         int rc = 0;
         if (!strcmp(cmd, "decrypt")) rc = io_write(argv[3], plain, plen) ? 1 : 0;
         else {

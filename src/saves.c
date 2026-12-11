@@ -1,8 +1,8 @@
-/* Conversions between the Steam, Switch (mobile port) and DS save formats.
+/* Conversions between the Steam, Mobile and DS save formats.
  *
- * Steam and Switch saves are the same thing under different names: the same Blowfish
- * encryption and the same packed save struct. The Switch port writes version 1 saves,
- * so every Steam/Switch save written here is version 1 (the Steam game loads those too).
+ * Steam and Mobile saves are the same thing under different names: the same Blowfish
+ * encryption and the same packed save struct. The mobile game (as run by the Switch port) writes version 1 saves,
+ * so every Steam/Mobile save written here is version 1 (the Steam game loads those too).
  * To DS goes through the tested ct-steam-to-ds core (ctconv.c). From DS runs its field
  * map in reverse; Steam-only fields get the values the game itself writes. */
 #include "saves.h"
@@ -33,13 +33,13 @@ static const struct { uint16_t off; uint16_t v; } STEAM_DEFAULTS[] = {
 static uint32_t le32(const uint8_t *p) { return p[0] | p[1] << 8 | p[2] << 16 | (uint32_t)p[3] << 24; }
 static uint32_t sum_bytes(const uint8_t *p, size_t n) { uint32_t s = 0; while (n--) s += *p++; return s; }
 
-const char *ct_fmt_name(ct_fmt f) { return f == CT_STEAM ? "Steam" : f == CT_SWITCH ? "Switch" : "DS"; }
+const char *ct_fmt_name(ct_fmt f) { return f == CT_STEAM ? "Steam" : f == CT_MOBILE ? "Mobile" : "DS"; }
 int ct_slot_count(ct_fmt f) { return f == CT_DS ? 3 : 21; }
 static int swap_slot(int i) { return i == 3 ? 20 : i == 20 ? 3 : i; }   /* the games swap slots 4 and 21 */
 
 void ct_slot_file(ct_fmt f, int slot, char *buf, size_t n) {
     if (f == CT_STEAM) snprintf(buf, n, "save_%02d.bin", swap_slot(slot));
-    else if (f == CT_SWITCH) snprintf(buf, n, "Chrono_sp_%d_0.dat", swap_slot(slot) + 3);
+    else if (f == CT_MOBILE) snprintf(buf, n, "Chrono_sp_%d_0.dat", swap_slot(slot) + 3);
     else buf[0] = 0;
 }
 
@@ -92,7 +92,7 @@ static void ds_to_struct(const uint8_t *img, int slot, steam_struct *s) {
     for (int k = 0; k < 10; k++) s->namelen[k] = (uint8_t)ds_name(sl + 0xc98 + 16 * k, s->name[k]);
 }
 
-/* ---------- Steam / Switch ---------- */
+/* ---------- Steam / Mobile ---------- */
 /* Read and unpack one slot. Returns 1 = save, 0 = empty/missing, -1 = unreadable. */
 static int load_slot(ct_fmt f, const char *dir, int slot, steam_struct *s, uint8_t **raw, size_t *rawlen) {
     char name[40], path[IO_PATH_MAX];
@@ -188,9 +188,9 @@ int ct_detect(const char *path) {
         char name[40], p[IO_PATH_MAX];
         for (int i = 0; i < CT_MAX_SLOTS; i++) {
             ct_slot_file(CT_STEAM, i, name, sizeof name); io_join(p, sizeof p, path, name); st |= io_exists(p);
-            ct_slot_file(CT_SWITCH, i, name, sizeof name); io_join(p, sizeof p, path, name); sw |= io_exists(p);
+            ct_slot_file(CT_MOBILE, i, name, sizeof name); io_join(p, sizeof p, path, name); sw |= io_exists(p);
         }
-        return st && !sw ? CT_STEAM : sw && !st ? CT_SWITCH : -1;
+        return st && !sw ? CT_STEAM : sw && !st ? CT_MOBILE : -1;
     }
     size_t n, h; uint8_t *d = ds_read(path, &n, &h);
     int ds = d && ds_image_ok(d + h, n - h);
@@ -225,7 +225,7 @@ int ct_transfer(ct_fmt from, const char *fp, int fs, ct_fmt to, const char *tp, 
     if (!fp || !*fp) FAIL("Choose where your %s saves are.", ct_fmt_name(from));
     if (!tp || !*tp) FAIL("Choose where to write the %s save.", ct_fmt_name(to));
     if (from != CT_DS && to != CT_DS && io_same(fp, tp))
-        FAIL("From and To are the same folder. Steam and Switch saves both use meta.bin, so keep them in separate folders.");
+        FAIL("From and To are the same folder. Steam and Mobile saves both use meta.bin, so keep them in separate folders.");
     if (!(s = malloc(sizeof *s))) FAIL("Out of memory.");
 
     /* read the source slot */
@@ -248,7 +248,7 @@ int ct_transfer(ct_fmt from, const char *fp, int fs, ct_fmt to, const char *tp, 
     if (to == CT_DS) {
         if (io_is_dir(tp)) FAIL("For a DS save, choose a file (for example \"Chrono Trigger.sav\"), not a folder.");
         if (ends_with(tp, ".bin") || ends_with(tp, ".dat"))
-            FAIL("The DS save name ends in .bin or .dat, like Steam and Switch saves. Use a name ending in .sav.");
+            FAIL("The DS save name ends in .bin or .dat, like Steam and Mobile saves. Use a name ending in .sav.");
         size_t blen = 0, bh = 0;
         base = ds_read(tp, &blen, &bh);
         if (base && blen == 0) { free(base); base = NULL; }
@@ -265,7 +265,7 @@ int ct_transfer(ct_fmt from, const char *fp, int fs, ct_fmt to, const char *tp, 
         goto done;
     }
 
-    /* to Steam or Switch: save file + meta.bin */
+    /* to Steam or Mobile: save file + meta.bin */
     if (!io_is_dir(tp)) FAIL("The %s folder doesn't exist.", ct_fmt_name(to));
     if (from == CT_DS) {
         for (uint32_t o = 0; o < STEAM_STRUCT_DWORDS * 4; o += 4) {
