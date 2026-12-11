@@ -1,4 +1,4 @@
-ct-steam-dump
+ct-save-converter
 *.exe
 *.res
 __pycache__/

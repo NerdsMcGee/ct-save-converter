@@ -5,6 +5,7 @@
 #include "bf_tables.h"
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 /* ---------------- Blowfish ---------------- */
 typedef struct { uint32_t P[18]; uint32_t S[4][256]; } bf_ctx;
@@ -98,3 +99,59 @@ int steam_parse(const uint8_t *d, size_t n, steam_struct *s) {
     return 0;
 }
 
+
+/* Encrypt plaintext the way the game does: random IV (stored XOR'd), random padding,
+ * real length in the last 4 bytes. out needs n + 20 bytes. Returns the output length. */
+static uint32_t rng_state;
+static uint8_t rng_byte(void) {
+    if (!rng_state) rng_state = (uint32_t)time(NULL) ^ (uint32_t)clock() ^ (uint32_t)(uintptr_t)&rng_state ^ 0x9e3779b9u;
+    rng_state ^= rng_state << 13; rng_state ^= rng_state >> 17; rng_state ^= rng_state << 5;
+    return (uint8_t)(rng_state >> 24);
+}
+size_t steam_encrypt(const uint8_t *plain, size_t n, uint8_t *out) {
+    bf_ctx c; bf_init(&c, STEAM_KEY, 8);
+    size_t body = (n + 4 + 7) / 8 * 8;
+    uint8_t iv[8];
+    for (int i = 0; i < 8; i++) { out[i] = rng_byte(); iv[i] = out[i] ^ STEAM_IVX[i]; }
+    uint8_t *b = out + 8;
+    memcpy(b, plain, n);
+    for (size_t i = n; i < body - 4; i++) b[i] = rng_byte();
+    b[body - 4] = (uint8_t)n; b[body - 3] = (uint8_t)(n >> 8); b[body - 2] = (uint8_t)(n >> 16); b[body - 1] = (uint8_t)(n >> 24);
+    for (size_t off = 0; off < body; off += 8) {
+        for (int i = 0; i < 8; i++) b[off + i] ^= iv[i];
+        uint32_t l = be32(b + off), r = be32(b + off + 4);
+        bf_encrypt_block(&c, &l, &r);
+        put_be32(b + off, l); put_be32(b + off + 4, r);
+        memcpy(iv, b + off, 8);
+    }
+    return 8 + body;
+}
+
+/* Pack the struct back into save-file form. Version 1 (what the Switch port writes) leaves out
+ * the last two 1-byte fields that version 3 Steam saves add. out needs STEAM_PLAIN_MAX bytes. */
+size_t steam_serialize(const steam_struct *s, int version, uint8_t *out) {
+    size_t p = 0;
+    out[p++] = (uint8_t)version;
+    for (int r = 0; r < READ_SPEC_N; r++) {
+        const read_run_t *rr = &READ_SPEC[r];
+        for (uint32_t k = 0; k < rr->count; k++) {
+            if (rr->kind == 1) {
+                out[p++] = s->namelen[k];
+                memcpy(out + p, s->name[k], s->namelen[k]); p += s->namelen[k];
+                continue;
+            }
+            uint32_t v = s->v[(rr->off + 4 * k) / 4];
+            for (int b = 0; b < rr->width; b++) { out[p++] = (uint8_t)v; v >>= 8; }
+        }
+    }
+    if (version == 1) p -= 2;
+    return p;
+}
+
+int steam_field_width(uint32_t off) {
+    for (int r = 0; r < READ_SPEC_N; r++) {
+        const read_run_t *rr = &READ_SPEC[r];
+        if (rr->kind == 0 && off >= rr->off && off < rr->off + 4 * rr->count && (off - rr->off) % 4 == 0) return rr->width;
+    }
+    return 0;
+}
