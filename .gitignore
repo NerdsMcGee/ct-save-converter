@@ -1,0 +1,8 @@
+ct-steam-dump
+*.exe
+*.res
+__pycache__/
+# never commit real saves
+*.sav
+save_*.bin
+*.dat
