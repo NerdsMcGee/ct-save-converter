@@ -51,6 +51,8 @@ Files the port keeps in its save folder: `Chrono_sp_3_0.dat`, `Chrono_sp_6_0.dat
 
 So the converter is: decrypt the Steam save, re-encrypt it as `Chrono_sp_{XX+3}_0.dat` (possibly re-encoded as version 1 without the Steam-only trailing fields), and set its entry's `savedTime` in `meta.bin`.
 
+Confirmed on the console: the port lists and loads version-1 saves written by the converter, with `meta.bin` updated as above.
+
 Open questions:
-1. Whether the port loads a version-3 plaintext as-is, or needs it trimmed to version 1.
+1. Whether the port also loads a version-3 plaintext as-is (the converter always writes version 1, so this doesn't matter in practice).
 2. Whether `common.bin` needs updating (probably not: it only seems to remember the last-used slot).

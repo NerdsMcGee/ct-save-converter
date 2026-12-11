@@ -4,7 +4,7 @@ Moves a Chrono Trigger save between the **Steam (PC)** version, the **mobile ver
 
 It's a single small Windows program (`ct-save-converter.exe`, no installer). It doesn't need the game installed.
 
-> Status: works on synthetic and real saves (see Tested). Loading converted saves in each game is still being checked.
+> Status: works on synthetic and real saves, and converted saves work on the Switch port (see Tested). Loading converted saves in the Steam and DS games hasn't been re-checked with this tool.
 
 ## Using it
 
@@ -53,7 +53,8 @@ Details: [docs/MOBILE_RESEARCH.md](docs/MOBILE_RESEARCH.md) and the DS project's
 - A real Switch-port save converted Switch→Steam→Switch and Switch→DS→Steam with every field and name intact (only the "last saved slot" field changes, as it should).
 - All 8 DS saves on GameFAQs (Action Replay `.duc`/`.dst`, 64–256 KB): every one of their 22 filled slots converts DS→Steam and DS→Switch and back to DS with all 7,273 mapped fields unchanged. Rerun this on any saves with `python3 tests/check_real_saves.py <converter> <saves...>`.
 - PlayStation (PS1 port) saves are not supported: that port uses its own save layout.
-- Not yet checked: loading the converted saves in each game.
+- On the Switch port (2026-12-11): three converted saves written into slots 6–8 of a real save folder showed the right location, party, play time and levels in the load menu and checked out in game. They were a Switch save sent through Steam and back, an early New Game+ DS save (GameFAQs 18484, slot 3) and a 100% DS save (GameFAQs 18394, slot 1).
+- Not re-checked with this tool: loading converted saves in the Steam game and on a DS (the DS converter it reuses was tested on hardware).
 
 ## Building
 
