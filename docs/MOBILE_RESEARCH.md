@@ -28,3 +28,20 @@ The main target is a homebrew Switch port that runs the mobile game. Its saves c
 5. **Index/meta and integrity.** Work out any slot index, checksum, or device/account binding that made the file swap above fail.
 6. **Write the converter** (`src/mobile.c`), test it with a synthetic save, then on a real device/emulator.
 7. **iOS.** Check whether the iOS app uses the same files (an unencrypted iTunes/Finder backup includes the app's Documents folder).
+
+## Findings from real Switch-port saves (2026-12-11)
+
+Files the port keeps in its save folder: `Chrono_sp_3_0.dat`, `Chrono_sp_6_0.dat` (7,896 bytes each), `meta.bin` (472), `common.bin` (26).
+
+- **Same encryption as Steam.** The `.dat` saves and `meta.bin` decrypt with the Steam Blowfish key and IV mask.
+- **Same save layout as Steam.** The saves are format **version 1** (current Steam saves are version 3). `tools/data/seq.json` parses all 7,880 plaintext bytes exactly; only the last 2 optional trailing fields are absent, which the Steam reader already treats as optional. Names, play time, gold and map all decode to sensible values.
+- **`meta.bin`** decrypts to the same JSON as Steam: `{"slotInfos": [{"savedTime": "<unix time>"}, ...]}` with 21 entries. In the sample, entries 0 and 20 are filled.
+- **File naming differs from Steam** (`Chrono_sp_N_0.dat` instead of `save_XX.bin`). By saved time and play time, entry 0 matches `Chrono_sp_3_0.dat` and entry 20 matches `Chrono_sp_6_0.dat`. The general slot → `N` rule still needs more samples.
+- **`common.bin`** is 26 bytes, not a multiple of 8, so it isn't Blowfish-CBC like the others. It likely holds settings. Purpose unknown.
+
+So the converter is mostly: decrypt the Steam save, write it out under the right `Chrono_sp_N_0.dat` name (possibly re-encoded as version 1 without the Steam-only trailing fields), and add its entry to `meta.bin`.
+
+Open questions:
+1. The slot → file-number rule (save to several known slots and pull the folder again).
+2. Whether the port loads a version-3 plaintext as-is, or needs it trimmed to version 1.
+3. Whether `common.bin` has to change.
