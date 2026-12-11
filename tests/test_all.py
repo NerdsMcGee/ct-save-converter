@@ -138,11 +138,15 @@ check('Writing DS slot 3 keeps slot 2', ds_insert_keeps_other_slots)
 
 
 def backups():
+    baks = lambda: set(glob.glob(os.path.join(switch, '*.bak')))
+    before = baks()
     out = run('convert', 'steam', steam, '2', 'switch', switch, '5')
-    baks = glob.glob(os.path.join(switch, 'Chrono_sp_7_0.dat.*.bak')) + glob.glob(os.path.join(switch, 'meta.bin.*.bak'))
-    assert len(baks) == 2 and 'backup' in out, (baks, out)
+    made = baks() - before
+    assert len(made) == 2 and any('Chrono_sp_7_0.dat.' in b for b in made) and any('meta.bin.' in b for b in made), made
+    assert 'backup' in out
+    before = baks()
     run('convert', 'steam', steam, '2', 'switch', switch, '5', '--no-backup')
-    assert len(glob.glob(os.path.join(switch, '*.bak'))) == 2
+    assert baks() == before
 check('Backups when replacing, none with --no-backup', backups)
 
 
