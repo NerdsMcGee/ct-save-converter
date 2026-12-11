@@ -9,6 +9,7 @@ It's a single small Windows program (`ct-save-converter.exe`, no installer). It 
 ## Using it
 
 1. Download `ct-save-converter.exe` from the [Releases](../../releases) page. (Every CI run also builds one, under Actions → ci → artifact `ct-save-converter-windows`.)
+   The exe isn't code-signed, so the first time you run it Windows may show **Windows protected your PC**. Click **More info**, then **Run anyway**. The source and the CI build that produced each release are in this repo if you'd rather check or build it yourself.
 2. **From**: pick the format and where the saves are. Steam saves open from `Documents\My Games\Chrono Trigger` automatically. For **Mobile**, use the mobile game's save folder. For ct_nx that's `/switch/ct_nx/saves` on the SD card: copy it to your PC (over FTP, for example) and pick the copy (the one with `Chrono_sp_*.dat` and `meta.bin`). For DS, pick the `.sav` file.
 3. Pick the save to convert in the list. Each slot shows play time, gold and the first character's name.
 4. **To**: pick the format and where to write. For Steam and Mobile, that's the save folder. For DS, a `.sav` file (an existing one keeps its other slots, a new one is created).
@@ -46,7 +47,7 @@ Slots start at 1, as in the games.
 - **To DS** uses the converter from [ct-steam-to-ds-windows](https://github.com/NerdsMcGee/ct-steam-to-ds-windows), unchanged. DS-only settings come from a built-in fresh DS save.
 - **From DS** runs that field map in reverse. The Steam-only fields with no DS equivalent (mostly settings such as volume) get the values the game itself writes.
 
-Details: [docs/MOBILE_RESEARCH.md](docs/MOBILE_RESEARCH.md) and the DS project's `docs/FORMAT.md`.
+Details: [docs/MOBILE_FORMAT.md](docs/MOBILE_FORMAT.md) for the mobile files, and the DS project's [docs/FORMAT.md](https://github.com/NerdsMcGee/ct-steam-to-ds-windows/blob/main/docs/FORMAT.md) for the Steam and DS formats.
 
 ## Tested
 
